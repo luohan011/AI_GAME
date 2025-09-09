@@ -1,0 +1,1465 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜数字游戏</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --error-color: #f44336;
+            --success-color: #4CAF50;
+            --background-color: #f5f5f5;
+            --text-color: #333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+            --gradient-start: #4158D0;
+            --gradient-middle: #C850C0;
+            --gradient-end: #FFCC70;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            color: var(--text-color);
+            background: linear-gradient(-45deg, var(--gradient-start), var(--gradient-middle), var(--gradient-end));
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+
+        @keyframes gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        
+        .page-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .main-content {
+            flex: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .side-danmaku-container {
+            position: fixed;
+            top: 0;
+            width: calc((100% - 800px) / 2);
+            height: 100vh;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .left-side {
+            left: 0;
+        }
+
+        .right-side {
+            right: 0;
+        }
+
+        .side-danmaku {
+            position: absolute;
+            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 15px;
+            background-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+        }
+
+        .left-danmaku {
+            animation: left-danmaku-move linear forwards;
+        }
+
+        .right-danmaku {
+            animation: right-danmaku-move linear forwards;
+        }
+
+        @keyframes left-danmaku-move {
+            from {
+                transform: translateX(-100%);
+            }
+            to {
+                transform: translateX(100vw);
+            }
+        }
+
+        @keyframes right-danmaku-move {
+            from {
+                transform: translateX(100vw);
+            }
+            to {
+                transform: translateX(-100%);
+            }
+        }
+
+        /* 不同类型的弹幕使用不同的颜色 */
+        .side-danmaku-rank {
+            background-color: rgba(255, 193, 7, 0.3);
+        }
+
+        .side-danmaku-achievement {
+            background-color: rgba(40, 167, 69, 0.3);
+        }
+
+        .side-danmaku-welcome {
+            background-color: rgba(0, 123, 255, 0.3);
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: var(--transition);
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+        
+        .section:hover {
+            box-shadow: var(--box-shadow);
+            transform: translateY(-2px);
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: var(--transition);
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .error { 
+            color: var(--error-color);
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            background: rgba(244, 67, 54, 0.1);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .user-info-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        .user-info-bar h2 {
+            margin: 0;
+            margin-right: 15px;
+            font-size: 1.2em;
+        }
+
+        .user-info-bar button {
+            padding: 8px 15px;
+            font-size: 0.9em;
+        }
+        
+        .game-area {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .game-area input[type="number"] {
+            width: 200px;
+            margin-right: 10px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .hint {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            background: #e8f5e9;
+            color: var(--success-color);
+            font-weight: 500;
+        }
+        
+        /* 标签页相关样式 */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+        
+        .tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        /* 数据分析仪表盘样式 */
+        .dashboard {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            max-height: 80vh; /* 设置最大高度为视口高度的80% */
+            overflow-y: auto; /* 添加垂直滚动条 */
+        }
+        
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .dashboard-filters {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .dashboard-filters select {
+            padding: 8px;
+            border-radius: var(--border-radius);
+            border: 1px solid #ddd;
+        }
+        
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-card h4 {
+            margin: 0;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .stat-card .value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 5px 0;
+        }
+        
+        .chart-container {
+            position: relative;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            height: 220px; /* 设置固定高度 */
+            width: 100%;
+        }
+        
+        #score-distribution-chart {
+            max-height: 200px;
+        }
+        
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* 排行榜样式 */
+        .leaderboard {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            max-height: 400px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .leaderboard-content {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 10px;
+            margin-top: 10px;
+            max-height: 300px;
+        }
+
+        .leaderboard-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .leaderboard-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .leaderboard-content::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 3px;
+        }
+
+        .leaderboard-content::-webkit-scrollbar-thumb:hover {
+            background: #45a049;
+        }
+
+        .leaderboard h3 {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 0;
+            margin-bottom: 10px;
+            z-index: 1;
+            color: var(--secondary-color);
+            font-size: 1.5em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .leaderboard-item {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: var(--border-radius);
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: var(--transition);
+            display: grid;
+            grid-template-columns: 40px 1fr 80px;
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .leaderboard-item .rank {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+        }
+
+        .leaderboard-item .score {
+            font-weight: bold;
+            color: var(--secondary-color);
+            text-align: right;
+        }
+
+        .leaderboard-item .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .leaderboard-item .username {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .leaderboard-item .stats {
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .leaderboard-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <!-- 左侧弹幕区域 -->
+        <div id="left-danmaku-container" class="side-danmaku-container left-side"></div>
+        
+        <!-- 中间内容区域 -->
+        <div class="main-content">
+            <div class="container">
+                <h1>🎮 猜数字游戏</h1>
+                
+                <!-- 登录/注册区域 -->
+                <div id="auth-section" class="section">
+                    <div id="login-form">
+                        <h2>👋 登录</h2>
+                        <input type="text" id="login-username" placeholder="输入用户名">
+                        <input type="password" id="login-password" placeholder="输入密码">
+                        <button onclick="login()">登录</button>
+                        <p>还没有账号？<a href="#" onclick="toggleForm()">立即注册</a></p>
+                    </div>
+                    
+                    <div id="register-form" class="hidden">
+                        <h2>✨ 注册新账号</h2>
+                        <input type="text" id="reg-username" placeholder="创建用户名">
+                        <input type="password" id="reg-password" placeholder="设置密码">
+                        <button onclick="register()">注册</button>
+                        <p>已有账号？<a href="#" onclick="toggleForm()">返回登录</a></p>
+                    </div>
+                </div>
+
+                <!-- 游戏区域 -->
+                <div id="game-section" class="section hidden">
+                    <div class="user-info-bar">
+                        <h2>👋 欢迎, <span id="user-name"></span>!</h2>
+                        <button onclick="logout()" style="background: #f44336;">退出登录</button>
+                    </div>
+                    
+                    <div class="tabs">
+                        <div class="tab active" data-tab="game">🎮 游戏</div>
+                        <div class="tab" data-tab="dashboard">📊 数据分析</div>
+                    </div>
+                    
+                    <div id="game-tab" class="tab-content active">
+                        <div class="game-area">
+                            <p style="font-size: 1.2em; margin: 20px 0;">🎯 猜一个1-100之间的数字</p>
+                            <input type="number" id="guess-input" min="1" max="100" placeholder="输入数字">
+                            <button onclick="makeGuess()">猜！</button>
+                            <div class="hint" id="hint"></div>
+                            <button onclick="startNewGame()" id="new-game" class="hidden">开始新游戏</button>
+                        </div>
+
+                        <!-- 添加排行榜 -->
+                        <div class="leaderboard">
+                            <h3>
+                                🏆 排行榜
+                                <button onclick="loadLeaderboard()" style="font-size: 0.8em; padding: 5px 10px;">
+                                    🔄 刷新
+                                </button>
+                            </h3>
+                            <div id="leaderboard-list" class="leaderboard-content"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="dashboard-tab" class="tab-content">
+                        <div class="dashboard">
+                            <div class="dashboard-header">
+                                <h3>数据分析仪表盘</h3>
+                                <div class="dashboard-filters">
+                                    <label for="time-filter">时间范围：</label>
+                                    <select id="time-filter" onchange="loadDashboardData()">
+                                        <option value="7">最近7天</option>
+                                        <option value="30" selected>最近30天</option>
+                                        <option value="90">最近90天</option>
+                                        <option value="365">最近一年</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="stats-cards">
+                                <div class="stat-card">
+                                    <h4>总用户数</h4>
+                                    <div class="value" id="total-users">--</div>
+                                </div>
+                                <div class="stat-card">
+                                    <h4>总游戏次数</h4>
+                                    <div class="value" id="total-games">--</div>
+                                </div>
+                                <div class="stat-card">
+                                    <h4>活跃用户数</h4>
+                                    <div class="value" id="active-users">--</div>
+                                </div>
+                                <div class="stat-card">
+                                    <h4>平均分数</h4>
+                                    <div class="value" id="avg-score">--</div>
+                                </div>
+                            </div>
+                            
+                            <div class="chart-row">
+                                <div class="chart-container">
+                                    <h4>每日活跃用户</h4>
+                                    <canvas id="daily-active-users-chart"></canvas>
+                                </div>
+                                <div class="chart-container">
+                                    <h4>游戏时段分布</h4>
+                                    <canvas id="hourly-distribution-chart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <div class="chart-row">
+                                <div class="chart-container">
+                                    <h4>分数分布</h4>
+                                    <canvas id="score-distribution-chart"></canvas>
+                                </div>
+                                <div class="chart-container">
+                                    <h4>用户游戏频次</h4>
+                                    <canvas id="user-frequency-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧弹幕区域 -->
+        <div id="right-danmaku-container" class="side-danmaku-container right-side"></div>
+    </div>
+
+    <script>
+        // 全局变量
+        const API_BASE_URL = 'http://localhost:8080';
+        let token = localStorage.getItem('token');
+        let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        let targetNumber;
+        let attempts = 0;
+        let gameStartTime;
+        let gameActive = false;
+        let charts = {};
+
+        // 加载排行榜
+        async function loadLeaderboard() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/leaderboard`);
+                const data = await response.json();
+                
+                const leaderboardHtml = data.topScores.map((record, index) => `
+                    <div class="leaderboard-item">
+                        <div class="rank">${index + 1}</div>
+                        <div class="user-info">
+                            <div class="username">${record.username}</div>
+                            <div class="stats">
+                                总场次: ${record.total_games} | 平均分: ${record.avg_score}
+                            </div>
+                        </div>
+                        <div class="score">${record.highest_score}分</div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('leaderboard-list').innerHTML = leaderboardHtml;
+            } catch (err) {
+                console.error('加载排行榜失败：', err);
+                document.getElementById('leaderboard-list').innerHTML = '<p>加载排行榜失败</p>';
+            }
+        }
+
+        // 检查登录状态
+        async function checkAuth() {
+            token = localStorage.getItem('token');
+            currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            if (token && currentUser) {
+                // 验证token是否有效
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/scores`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        // token无效，清除本地存储
+                        console.log('Token无效，需要重新登录');
+                        token = null;
+                        currentUser = null;
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('currentUser');
+                        document.getElementById('auth-section').classList.remove('hidden');
+                        document.getElementById('game-section').classList.add('hidden');
+                        return;
+                    }
+                    
+                    // token有效，显示游戏界面
+                    document.getElementById('auth-section').classList.add('hidden');
+                    document.getElementById('game-section').classList.remove('hidden');
+                    document.getElementById('user-name').textContent = currentUser.username;
+                    if (!gameActive) startNewGame();
+                    loadLeaderboard(); // 加载排行榜
+                    
+                    // 如果当前是数据分析标签页，加载数据
+                    if (document.getElementById('dashboard-tab').classList.contains('active')) {
+                        loadDashboardData();
+                    }
+                } catch (err) {
+                    console.error('验证token失败:', err);
+                    // 出错时，清除本地存储
+                    token = null;
+                    currentUser = null;
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('currentUser');
+                    document.getElementById('auth-section').classList.remove('hidden');
+                    document.getElementById('game-section').classList.add('hidden');
+                }
+            } else {
+                document.getElementById('auth-section').classList.remove('hidden');
+                document.getElementById('game-section').classList.add('hidden');
+            }
+        }
+
+        // 切换登录/注册表单
+        function toggleForm() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+        }
+
+        // 注册
+        async function register() {
+            const username = document.getElementById('reg-username').value;
+            const password = document.getElementById('reg-password').value;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    alert('注册成功，请登录');
+                    toggleForm();
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert('注册失败：' + err.message);
+            }
+        }
+
+        // 登录
+        async function login() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    token = data.token;
+                    currentUser = data.user;
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    console.log('登录成功，token:', token);
+                    checkAuth();
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert('登录失败：' + err.message);
+            }
+        }
+
+        // 退出登录
+        function logout() {
+            token = null;
+            currentUser = null;
+            localStorage.removeItem('token');
+            localStorage.removeItem('currentUser');
+            checkAuth();
+        }
+
+        // 开始新游戏
+        function startNewGame() {
+            targetNumber = Math.floor(Math.random() * 100) + 1;
+            attempts = 0;
+            gameStartTime = Date.now();
+            gameActive = true;
+            document.getElementById('hint').textContent = '开始猜数字吧！';
+            document.getElementById('new-game').classList.add('hidden');
+            document.getElementById('guess-input').value = '';
+        }
+
+        // 提交猜测
+        async function makeGuess() {
+            if (!gameActive) return;
+
+            const guess = parseInt(document.getElementById('guess-input').value);
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                alert('请输入1-100之间的数字！');
+                return;
+            }
+
+            attempts++;
+            let hint = '';
+
+            if (guess === targetNumber) {
+                const timeSpent = Math.floor((Date.now() - gameStartTime) / 1000);
+                hint = `恭喜你猜对了！用了${attempts}次尝试，耗时${timeSpent}秒`;
+                gameActive = false;
+                document.getElementById('new-game').classList.remove('hidden');
+
+                // 保存分数
+                try {
+                    await fetch(`${API_BASE_URL}/scores`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ score: Math.floor(10000 / (attempts * timeSpent)) })
+                    });
+                } catch (err) {
+                    console.error('保存分数失败：', err);
+                }
+            } else if (guess < targetNumber) {
+                hint = '太小了！';
+            } else {
+                hint = '太大了！';
+            }
+
+            document.getElementById('hint').textContent = hint;
+        }
+
+        // 初始化
+        checkAuth();
+
+        // 添加回车键支持
+        document.getElementById('guess-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') makeGuess();
+        });
+        
+        // 启动弹幕系统
+        startDanmaku();
+
+        // 标签页切换功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // 更新标签页状态
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 更新内容区域
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    document.getElementById(tabId + '-tab').classList.add('active');
+                    
+                    // 如果切换到数据分析标签页，加载数据
+                    if (tabId === 'dashboard') {
+                        console.log('加载数据分析数据');
+                        loadDashboardData();
+                    }
+                });
+            });
+        });
+
+        // 弹幕系统
+        function startDanmaku() {
+            console.log('启动两侧弹幕系统');
+            // 预设的弹幕消息
+            const messages = [
+                { type: 'rank', text: '恭喜 罗涵 成功登顶游戏排行榜第一名！' },
+                { type: 'achievement', text: '23333 已经连续游戏3天，获得"坚持不懈"成就！' },
+                { type: 'welcome', text: '欢迎新玩家 阿丁 加入游戏！' },
+                { type: 'rank', text: 'liuye 的分数超过了80%的玩家，太厉害了！' },
+                { type: 'achievement', text: 'QIQI 完成了第一个游戏，获得"初出茅庐"成就！' },
+                { type: 'welcome', text: '29109782 今日首次登录，开始新的冒险！' },
+                { type: 'rank', text: '米修 在最近一局游戏中获得了最高分！' }
+            ];
+            
+            // 立即显示第一条弹幕
+            showLeftDanmaku(messages[0]);
+            showRightDanmaku(messages[3]);
+            
+            // 随机显示弹幕
+            let leftIndex = 1;
+            let rightIndex = 4;
+            
+            // 左侧弹幕
+            function showLeftDanmaku(message) {
+                const container = document.getElementById('left-danmaku-container');
+                if (!container) return;
+                
+                const danmaku = document.createElement('div');
+                danmaku.className = `side-danmaku left-danmaku side-danmaku-${message.type}`;
+                danmaku.textContent = message.text;
+                
+                // 随机垂直位置
+                const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
+                danmaku.style.top = `${top}%`;
+                
+                // 设置动画持续时间（8-12秒）
+                const duration = 8 + Math.floor(Math.random() * 4);
+                danmaku.style.animationDuration = `${duration}s`;
+                
+                container.appendChild(danmaku);
+                
+                // 动画结束后移除弹幕
+                setTimeout(() => {
+                    if (danmaku.parentNode === container) {
+                        container.removeChild(danmaku);
+                    }
+                }, duration * 1000);
+            }
+            
+            // 右侧弹幕
+            function showRightDanmaku(message) {
+                const container = document.getElementById('right-danmaku-container');
+                if (!container) return;
+                
+                const danmaku = document.createElement('div');
+                danmaku.className = `side-danmaku right-danmaku side-danmaku-${message.type}`;
+                danmaku.textContent = message.text;
+                
+                // 随机垂直位置
+                const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
+                danmaku.style.top = `${top}%`;
+                
+                // 设置动画持续时间（8-12秒）
+                const duration = 8 + Math.floor(Math.random() * 4);
+                danmaku.style.animationDuration = `${duration}s`;
+                
+                container.appendChild(danmaku);
+                
+                // 动画结束后移除弹幕
+                setTimeout(() => {
+                    if (danmaku.parentNode === container) {
+                        container.removeChild(danmaku);
+                    }
+                }, duration * 1000);
+            }
+            
+            // 每2-4秒显示一条左侧弹幕
+            setInterval(() => {
+                showLeftDanmaku(messages[leftIndex]);
+                leftIndex = (leftIndex + 1) % messages.length;
+            }, 2000 + Math.floor(Math.random() * 2000));
+            
+            // 每2-4秒显示一条右侧弹幕
+            setInterval(() => {
+                showRightDanmaku(messages[rightIndex]);
+                rightIndex = (rightIndex + 1) % messages.length;
+            }, 2000 + Math.floor(Math.random() * 2000));
+        }
+
+        // 加载仪表盘数据
+        async function loadDashboardData() {
+            console.log('开始加载数据分析数据');
+            if (!token) {
+                console.log('未登录，无法加载数据');
+                return;
+            }
+            
+            const days = document.getElementById('time-filter').value;
+            console.log('加载最近', days, '天的数据');
+            
+            try {
+                // 统计数据
+                console.log('请求统计数据...');
+                const statsResponse = await fetch(`${API_BASE_URL}/api/analytics/dashboard?days=${days}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!statsResponse.ok) {
+                    const errorData = await statsResponse.json();
+                    console.error('获取统计数据失败:', errorData);
+                    if (statsResponse.status === 401) {
+                        // token过期，重新登录
+                        alert('登录已过期，请重新登录');
+                        logout();
+                        return;
+                    }
+                    throw new Error(`获取统计数据失败: ${errorData.error || statsResponse.statusText}`);
+                }
+                
+                const statsData = await statsResponse.json();
+                console.log('统计数据:', statsData);
+                
+                document.getElementById('total-users').textContent = statsData.totalUsers || '--';
+                document.getElementById('total-games').textContent = statsData.totalGames || '--';
+                document.getElementById('active-users').textContent = statsData.activeUsers || statsData.newUsers || '--';
+                document.getElementById('avg-score').textContent = statsData.avgScore && !isNaN(parseFloat(statsData.avgScore)) ? parseFloat(statsData.avgScore).toFixed(1) : '--';
+                
+                // 每日活跃用户数据
+                console.log('请求用户活跃度数据...');
+                const userActivityResponse = await fetch(`${API_BASE_URL}/api/analytics/user-activity?days=${days}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!userActivityResponse.ok) {
+                    const errorData = await userActivityResponse.json();
+                    console.error('获取用户活跃度数据失败:', errorData);
+                    if (userActivityResponse.status === 401) {
+                        // token过期，重新登录
+                        alert('登录已过期，请重新登录');
+                        logout();
+                        return;
+                    }
+                    throw new Error(`获取用户活跃度数据失败: ${errorData.error || userActivityResponse.statusText}`);
+                }
+                
+                const userActivityData = await userActivityResponse.json();
+                console.log('用户活跃度数据:', userActivityData);
+                
+                // 更新每日活跃用户图表
+                updateDailyActiveUsersChart(userActivityData.dailyActiveUsers);
+                
+                // 更新游戏时段分布图表
+                updateHourlyDistributionChart(userActivityData.hourlyDistribution);
+                
+                // 游戏表现数据
+                console.log('请求游戏表现数据...');
+                const gamePerformanceResponse = await fetch(`${API_BASE_URL}/api/analytics/game-performance?days=${days}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!gamePerformanceResponse.ok) {
+                    const errorData = await gamePerformanceResponse.json();
+                    console.error('获取游戏表现数据失败:', errorData);
+                    if (gamePerformanceResponse.status === 401) {
+                        // token过期，重新登录
+                        alert('登录已过期，请重新登录');
+                        logout();
+                        return;
+                    }
+                    throw new Error(`获取游戏表现数据失败: ${errorData.error || gamePerformanceResponse.statusText}`);
+                }
+                
+                const gamePerformanceData = await gamePerformanceResponse.json();
+                console.log('游戏表现数据:', gamePerformanceData);
+                
+                // 更新分数分布图表
+                updateScoreDistributionChart(gamePerformanceData.scoreDistribution);
+                
+                // 用户价值数据
+                console.log('请求用户价值数据...');
+                const userValueResponse = await fetch(`${API_BASE_URL}/api/analytics/user-value?days=${days}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!userValueResponse.ok) {
+                    const errorData = await userValueResponse.json();
+                    console.error('获取用户价值数据失败:', errorData);
+                    if (userValueResponse.status === 401) {
+                        // token过期，重新登录
+                        alert('登录已过期，请重新登录');
+                        logout();
+                        return;
+                    }
+                    throw new Error(`获取用户价值数据失败: ${errorData.error || userValueResponse.statusText}`);
+                }
+                
+                const userValueData = await userValueResponse.json();
+                console.log('用户价值数据:', userValueData);
+                
+                // 更新用户游戏频次图表
+                updateUserFrequencyChart(userValueData.userFrequency);
+                
+            } catch (err) {
+                console.error('加载数据分析数据失败:', err);
+                alert('加载数据分析数据失败: ' + err.message);
+                
+                // 使用模拟数据
+                document.getElementById('total-users').textContent = '7';
+                document.getElementById('total-games').textContent = '11';
+                document.getElementById('active-users').textContent = '7';
+                document.getElementById('avg-score').textContent = '50.0';
+                
+                // 使用模拟数据更新图表
+                updateDailyActiveUsersChart([]);
+                updateHourlyDistributionChart([]);
+                updateScoreDistributionChart([]);
+                updateUserFrequencyChart([]);
+            }
+        }
+        
+        // 更新每日活跃用户图表
+        function updateDailyActiveUsersChart(data) {
+            const ctx = document.getElementById('daily-active-users-chart').getContext('2d');
+            
+            if (!data || data.length === 0) {
+                console.log('每日活跃用户数据为空');
+                // 显示默认图表
+                if (charts.dailyActiveUsers) {
+                    charts.dailyActiveUsers.destroy();
+                }
+                
+                // 创建一个默认的图表，显示"暂无数据"
+                charts.dailyActiveUsers = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['暂无数据'],
+                        datasets: [{
+                            label: '活跃用户数',
+                            data: [0],
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            const labels = data.map(item => {
+                const date = new Date(item.date);
+                return `${date.getMonth() + 1}月${date.getDate()}日`;
+            });
+            
+            const values = data.map(item => item.active_users);
+            
+            console.log('每日活跃用户图表标签:', labels);
+            console.log('每日活跃用户图表数据:', values);
+            
+            if (charts.dailyActiveUsers) {
+                charts.dailyActiveUsers.destroy();
+            }
+            
+            charts.dailyActiveUsers = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '活跃用户数',
+                        data: values,
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新游戏时段分布图表
+        function updateHourlyDistributionChart(data) {
+            const ctx = document.getElementById('hourly-distribution-chart').getContext('2d');
+            
+            if (!data || data.length === 0) {
+                console.log('游戏时段分布数据为空');
+                // 显示默认图表
+                if (charts.hourlyDistribution) {
+                    charts.hourlyDistribution.destroy();
+                }
+                
+                // 创建一个默认的图表，显示"暂无数据"
+                charts.hourlyDistribution = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['暂无数据'],
+                        datasets: [{
+                            label: '游戏次数',
+                            data: [0],
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            // 确保24小时都有数据
+            const hourlyValues = Array(24).fill(0);
+            data.forEach(item => {
+                hourlyValues[item.hour] = item.game_count;
+            });
+            
+            // 只显示部分时间点的标签，减少拥挤
+            const labels = Array(24).fill().map((_, i) => i % 6 === 0 ? `${i}:00` : '');
+            
+            console.log('游戏时段分布图表标签:', labels);
+            console.log('游戏时段分布图表数据:', hourlyValues);
+            
+            if (charts.hourlyDistribution) {
+                charts.hourlyDistribution.destroy();
+            }
+            
+            charts.hourlyDistribution = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '游戏次数',
+                        data: hourlyValues,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新分数分布图表
+        function updateScoreDistributionChart(data) {
+            const ctx = document.getElementById('score-distribution-chart').getContext('2d');
+            
+            if (!data || data.length === 0) {
+                console.log('分数分布数据为空');
+                // 显示默认图表
+                if (charts.scoreDistribution) {
+                    charts.scoreDistribution.destroy();
+                }
+                
+                // 创建一个默认的图表，显示"暂无数据"
+                charts.scoreDistribution = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['暂无数据'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['rgba(200, 200, 200, 0.7)'],
+                            borderColor: ['rgb(200, 200, 200)'],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                align: 'center'
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            const labels = data.map(item => item.score_range);
+            const values = data.map(item => item.count);
+            
+            console.log('分数分布图表标签:', labels);
+            console.log('分数分布图表数据:', values);
+            
+            if (charts.scoreDistribution) {
+                charts.scoreDistribution.destroy();
+            }
+            
+            charts.scoreDistribution = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(255, 159, 64, 0.7)',
+                            'rgba(255, 205, 86, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(54, 162, 235, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(255, 99, 132)',
+                            'rgb(255, 159, 64)',
+                            'rgb(255, 205, 86)',
+                            'rgb(75, 192, 192)',
+                            'rgb(54, 162, 235)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            align: 'center',
+                            labels: {
+                                boxWidth: 12,
+                                font: {
+                                    size: 10
+                                },
+                                padding: 10
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新用户游戏频次图表
+        function updateUserFrequencyChart(data) {
+            const ctx = document.getElementById('user-frequency-chart').getContext('2d');
+            
+            if (!data || data.length === 0) {
+                console.log('用户游戏频次数据为空');
+                // 显示默认图表
+                if (charts.userFrequency) {
+                    charts.userFrequency.destroy();
+                }
+                
+                // 创建一个默认的图表，显示"暂无数据"
+                charts.userFrequency = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['暂无数据'],
+                        datasets: [{
+                            label: '游戏次数',
+                            data: [0],
+                            backgroundColor: 'rgba(153, 102, 255, 0.5)',
+                            borderColor: 'rgba(153, 102, 255, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            const labels = data.map(item => item.username);
+            const values = data.map(item => item.game_count);
+            
+            console.log('用户游戏频次图表标签:', labels);
+            console.log('用户游戏频次图表数据:', values);
+            
+            if (charts.userFrequency) {
+                charts.userFrequency.destroy();
+            }
+            
+            charts.userFrequency = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '游戏次数',
+                        data: values,
+                        backgroundColor: 'rgba(153, 102, 255, 0.5)',
+                        borderColor: 'rgba(153, 102, 255, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
