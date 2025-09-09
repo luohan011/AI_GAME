@@ -109,10 +109,10 @@
 
         @keyframes right-danmaku-move {
             from {
-                transform: translateX(100vw);
+                transform: translateX(-100%);
             }
             to {
-                transform: translateX(-100%);
+                transform: translateX(100vw);
             }
         }
 
@@ -347,17 +347,69 @@
         
         .chart-container {
             position: relative;
-            background: white;
+            height: 250px;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-color);
+            text-align: center;
+        }
+
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: white;
             border-radius: var(--border-radius);
             padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            height: 220px; /* 设置固定高度 */
-            width: 100%;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: var(--transition);
         }
-        
-        #score-distribution-chart {
-            max-height: 200px;
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .dashboard-charts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .dashboard-charts {
+                grid-template-columns: 1fr;
+            }
         }
         
         .chart-row {
@@ -568,43 +620,40 @@
                                 </div>
                             </div>
                             
-                            <div class="stats-cards">
+                            <div class="dashboard-stats">
                                 <div class="stat-card">
-                                    <h4>总用户数</h4>
-                                    <div class="value" id="total-users">--</div>
+                                    <div class="stat-title">总用户数</div>
+                                    <div id="total-users" class="stat-value">--</div>
                                 </div>
                                 <div class="stat-card">
-                                    <h4>总游戏次数</h4>
-                                    <div class="value" id="total-games">--</div>
+                                    <div class="stat-title">总游戏次数</div>
+                                    <div id="total-games" class="stat-value">--</div>
                                 </div>
                                 <div class="stat-card">
-                                    <h4>活跃用户数</h4>
-                                    <div class="value" id="active-users">--</div>
+                                    <div class="stat-title">活跃用户数</div>
+                                    <div id="active-users" class="stat-value">--</div>
                                 </div>
                                 <div class="stat-card">
-                                    <h4>平均分数</h4>
-                                    <div class="value" id="avg-score">--</div>
+                                    <div class="stat-title">平均分数</div>
+                                    <div id="avg-score" class="stat-value">--</div>
                                 </div>
                             </div>
                             
-                            <div class="chart-row">
+                            <div class="dashboard-charts">
                                 <div class="chart-container">
-                                    <h4>每日活跃用户</h4>
+                                    <div class="chart-title">每日活跃用户</div>
                                     <canvas id="daily-active-users-chart"></canvas>
                                 </div>
                                 <div class="chart-container">
-                                    <h4>游戏时段分布</h4>
+                                    <div class="chart-title">游戏时段分布</div>
                                     <canvas id="hourly-distribution-chart"></canvas>
                                 </div>
-                            </div>
-                            
-                            <div class="chart-row">
                                 <div class="chart-container">
-                                    <h4>分数分布</h4>
+                                    <div class="chart-title">分数分布</div>
                                     <canvas id="score-distribution-chart"></canvas>
                                 </div>
                                 <div class="chart-container">
-                                    <h4>用户游戏频次</h4>
+                                    <div class="chart-title">用户游戏频次</div>
                                     <canvas id="user-frequency-chart"></canvas>
                                 </div>
                             </div>
@@ -628,6 +677,7 @@
         let gameStartTime;
         let gameActive = false;
         let charts = {};
+        let danmakuEvents = []; // 存储弹幕事件队列
 
         // 加载排行榜
         async function loadLeaderboard() {
@@ -649,6 +699,23 @@
                 `).join('');
                 
                 document.getElementById('leaderboard-list').innerHTML = leaderboardHtml;
+                
+                // 添加排行榜更新弹幕
+                try {
+                    if (data.topScores.length > 0) {
+                        addDanmakuEvent('rank', `恭喜 ${data.topScores[0].username} 位居排行榜第一名！`);
+                        
+                        // 如果当前用户在前三名中
+                        if (currentUser) {
+                            const userRank = data.topScores.findIndex(record => record.username === currentUser.username);
+                            if (userRank >= 0 && userRank < 3) {
+                                addDanmakuEvent('rank', `恭喜 ${currentUser.username} 进入排行榜前三名！`);
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error('添加排行榜弹幕失败:', err);
+                }
             } catch (err) {
                 console.error('加载排行榜失败：', err);
                 document.getElementById('leaderboard-list').innerHTML = '<p>加载排行榜失败</p>';
@@ -720,7 +787,7 @@
             const password = document.getElementById('reg-password').value;
 
             try {
-                const response = await fetch(`${API_BASE_URL}/register`, {
+                const response = await fetch(`${API_BASE_URL}/api/register`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, password })
@@ -729,6 +796,16 @@
                 const data = await response.json();
                 if (response.ok) {
                     alert('注册成功，请登录');
+                    
+                    // 添加新用户弹幕
+                    try {
+                        if (username) {
+                            addDanmakuEvent('welcome', `欢迎新玩家 ${username} 加入游戏！`);
+                        }
+                    } catch (err) {
+                        console.error('添加欢迎弹幕失败:', err);
+                    }
+                    
                     toggleForm();
                 } else {
                     alert(data.error);
@@ -744,7 +821,7 @@
             const password = document.getElementById('login-password').value;
 
             try {
-                const response = await fetch(`${API_BASE_URL}/login`, {
+                const response = await fetch(`${API_BASE_URL}/api/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, password })
@@ -757,6 +834,30 @@
                     localStorage.setItem('token', token);
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
                     console.log('登录成功，token:', token);
+                    
+                    // 添加登录欢迎弹幕
+                    try {
+                        if (currentUser && currentUser.username) {
+                            addDanmakuEvent('welcome', `欢迎玩家 ${currentUser.username} 回到游戏！`);
+                            
+                            // 随机选择一条额外的欢迎语
+                            const welcomeMessages = [
+                                `${currentUser.username} 强势回归，排行榜要小心了！`,
+                                `看谁能阻止 ${currentUser.username} 称霸排行榜！`,
+                                `${currentUser.username} 来了，猜数字游戏更有趣了！`,
+                                `传说中的 ${currentUser.username} 终于现身了！`,
+                                `${currentUser.username} 回来了，这局我押TA能一次猜中！`
+                            ];
+                            
+                            const randomIndex = Math.floor(Math.random() * welcomeMessages.length);
+                            setTimeout(() => {
+                                addDanmakuEvent('rank', welcomeMessages[randomIndex]);
+                            }, 3000);
+                        }
+                    } catch (err) {
+                        console.error('添加欢迎弹幕失败:', err);
+                    }
+                    
                     checkAuth();
                 } else {
                     alert(data.error);
@@ -805,23 +906,107 @@
                 gameActive = false;
                 document.getElementById('new-game').classList.remove('hidden');
 
+                // 计算分数
+                const score = Math.floor(10000 / (attempts * timeSpent));
+                
+                // 添加成绩弹幕
+                try {
+                    if (currentUser && currentUser.username) {
+                        addDanmakuEvent('rank', `${currentUser.username} 获得了 ${score} 分，用了${attempts}次尝试！`);
+                        
+                        // 根据尝试次数添加不同的成就弹幕
+                        if (attempts === 1) {
+                            addDanmakuEvent('achievement', `太神了！${currentUser.username} 一次就猜对了！简直是未卜先知！`);
+                        } else if (attempts <= 3) {
+                            addDanmakuEvent('achievement', `太厉害了！${currentUser.username} 仅用${attempts}次就猜对了！`);
+                        } else if (attempts <= 5) {
+                            addDanmakuEvent('achievement', `${currentUser.username} 用了${attempts}次猜对，相当不错！`);
+                        } else if (attempts > 10) {
+                            addDanmakuEvent('achievement', `${currentUser.username} 终于猜对了，坚持就是胜利！`);
+                        }
+                        
+                        // 根据时间添加弹幕
+                        if (timeSpent < 10) {
+                            addDanmakuEvent('achievement', `${currentUser.username} 只用了${timeSpent}秒，反应超快！`);
+                        }
+                        
+                        // 随机添加一些有趣的弹幕
+                        const randomComments = [
+                            `${currentUser.username} 是不是开了透视挂？这也太准了！`,
+                            `${currentUser.username} 的运气简直爆表！`,
+                            `大家快来围观 ${currentUser.username} 的神操作！`,
+                            `${currentUser.username} 悄悄告诉我，TA有特异功能！`,
+                            `${currentUser.username} 的表现让人怀疑人生！`
+                        ];
+                        
+                        if (attempts <= 5 || timeSpent < 15) {
+                            const randomIndex = Math.floor(Math.random() * randomComments.length);
+                            setTimeout(() => {
+                                addDanmakuEvent('rank', randomComments[randomIndex]);
+                            }, 2000);
+                        }
+                    }
+                } catch (err) {
+                    console.error('添加成绩弹幕失败:', err);
+                }
+
                 // 保存分数
                 try {
-                    await fetch(`${API_BASE_URL}/scores`, {
+                    const response = await fetch(`${API_BASE_URL}/api/scores`, {  // 修正API端点
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Authorization': `Bearer ${token}`
                         },
-                        body: JSON.stringify({ score: Math.floor(10000 / (attempts * timeSpent)) })
+                        body: JSON.stringify({ score })
                     });
+                    
+                    if (response.ok) {
+                        console.log('分数保存成功:', score);
+                        
+                        // 成功保存分数后刷新排行榜和数据分析
+                        setTimeout(() => {
+                            loadLeaderboard();  // 刷新排行榜
+                            loadDashboardData();  // 刷新数据分析
+                            addDanmakuEvent('rank', `排行榜已更新，快去看看吧！`);
+                        }, 1000);  // 延迟1秒后刷新，确保数据已更新
+                    } else {
+                        const errorData = await response.json();
+                        console.error('保存分数失败:', errorData);
+                        alert('保存分数失败，请重试');
+                    }
                 } catch (err) {
                     console.error('保存分数失败：', err);
+                    alert('保存分数失败，请检查网络连接');
                 }
-            } else if (guess < targetNumber) {
-                hint = '太小了！';
             } else {
-                hint = '太大了！';
+                // 添加猜测过程中的弹幕
+                try {
+                    if (attempts % 5 === 0) { // 每猜5次添加一条鼓励弹幕
+                        const encouragements = [
+                            "再接再厉，马上就能猜对！",
+                            "不要灰心，胜利就在眼前！",
+                            "多试几次，一定能成功！",
+                            "猜数字也是一门艺术，需要耐心！",
+                            "大胆猜测，小心求证，你能行的！"
+                        ];
+                        const randomIndex = Math.floor(Math.random() * encouragements.length);
+                        addDanmakuEvent('welcome', encouragements[randomIndex]);
+                    }
+                    
+                    if (Math.abs(guess - targetNumber) <= 5 && guess !== targetNumber) {
+                        // 非常接近时
+                        addDanmakuEvent('rank', "哇，非常接近了！再调整一下！");
+                    }
+                } catch (err) {
+                    console.error('添加猜测弹幕失败:', err);
+                }
+                
+                if (guess < targetNumber) {
+                    hint = '太小了！';
+                } else {
+                    hint = '太大了！';
+                }
             }
 
             document.getElementById('hint').textContent = hint;
@@ -863,92 +1048,231 @@
         });
 
         // 弹幕系统
+
+        // 添加弹幕事件
+        function addDanmakuEvent(type, text) {
+            try {
+                console.log('添加弹幕事件:', type, text);
+                if (!type || !text) {
+                    console.error('弹幕参数无效:', type, text);
+                    return;
+                }
+                
+                if (!danmakuEvents) {
+                    console.log('初始化弹幕队列');
+                    danmakuEvents = [];
+                }
+                
+                danmakuEvents.push({ type, text, timestamp: Date.now() });
+                console.log('弹幕已添加到队列，当前队列长度:', danmakuEvents.length);
+                
+                // 保持队列长度不超过20
+                if (danmakuEvents.length > 20) {
+                    danmakuEvents.shift();
+                    console.log('弹幕队列已裁剪，当前队列长度:', danmakuEvents.length);
+                }
+            } catch (err) {
+                console.error('添加弹幕失败:', err);
+            }
+        }
+
+        // 启动弹幕系统
         function startDanmaku() {
-            console.log('启动两侧弹幕系统');
-            // 预设的弹幕消息
-            const messages = [
-                { type: 'rank', text: '恭喜 罗涵 成功登顶游戏排行榜第一名！' },
-                { type: 'achievement', text: '23333 已经连续游戏3天，获得"坚持不懈"成就！' },
-                { type: 'welcome', text: '欢迎新玩家 阿丁 加入游戏！' },
-                { type: 'rank', text: 'liuye 的分数超过了80%的玩家，太厉害了！' },
-                { type: 'achievement', text: 'QIQI 完成了第一个游戏，获得"初出茅庐"成就！' },
-                { type: 'welcome', text: '29109782 今日首次登录，开始新的冒险！' },
-                { type: 'rank', text: '米修 在最近一局游戏中获得了最高分！' }
-            ];
-            
-            // 立即显示第一条弹幕
-            showLeftDanmaku(messages[0]);
-            showRightDanmaku(messages[3]);
-            
-            // 随机显示弹幕
-            let leftIndex = 1;
-            let rightIndex = 4;
-            
-            // 左侧弹幕
-            function showLeftDanmaku(message) {
-                const container = document.getElementById('left-danmaku-container');
-                if (!container) return;
+            try {
+                console.log('启动两侧弹幕系统');
                 
-                const danmaku = document.createElement('div');
-                danmaku.className = `side-danmaku left-danmaku side-danmaku-${message.type}`;
-                danmaku.textContent = message.text;
+                // 检查弹幕容器是否存在
+                const leftContainer = document.getElementById('left-danmaku-container');
+                const rightContainer = document.getElementById('right-danmaku-container');
                 
-                // 随机垂直位置
-                const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
-                danmaku.style.top = `${top}%`;
+                console.log('左侧弹幕容器:', leftContainer);
+                console.log('右侧弹幕容器:', rightContainer);
                 
-                // 设置动画持续时间（8-12秒）
-                const duration = 8 + Math.floor(Math.random() * 4);
-                danmaku.style.animationDuration = `${duration}s`;
+                if (!leftContainer || !rightContainer) {
+                    console.error('弹幕容器不存在');
+                    return;
+                }
                 
-                container.appendChild(danmaku);
+                // 初始化一些示例弹幕
+                if (!danmakuEvents || danmakuEvents.length === 0) {
+                    console.log('初始化示例弹幕');
+                    // 添加更多有趣的预设弹幕
+                    addDanmakuEvent('welcome', '欢迎来到猜数字游戏！');
+                    addDanmakuEvent('rank', '排行榜已更新，快来查看吧！');
+                    addDanmakuEvent('achievement', '有玩家连续猜对3次，获得"神算子"成就！');
+                    addDanmakuEvent('welcome', '今日已有28位新玩家加入游戏');
+                    addDanmakuEvent('rank', '玩家"数学天才"创造了新的记录：2次猜中！');
+                    addDanmakuEvent('achievement', '玩家"幸运星"第一次尝试就猜对了！');
+                    addDanmakuEvent('welcome', '欢迎回来！上次见到你还是3天前');
+                    addDanmakuEvent('rank', '本周最佳玩家：猜数达人，平均只需3.5次');
+                    addDanmakuEvent('achievement', '有玩家获得"百发百中"成就，太厉害了！');
+                    addDanmakuEvent('welcome', '午夜场开始啦，夜猫子们一起来猜数字');
+                    addDanmakuEvent('rank', '排行榜前十名的平均分已经突破5000分！');
+                    addDanmakuEvent('achievement', '玩家"小小数学家"获得"坚持不懈"成就，连续游戏7天');
+                    addDanmakuEvent('welcome', '周末快乐！猜数字游戏陪你度过美好时光');
+                    addDanmakuEvent('rank', '本月MVP：超级玩家，总分突破10万！');
+                    addDanmakuEvent('achievement', '有玩家完成了"极限挑战"，10秒内猜对数字！');
+                }
                 
-                // 动画结束后移除弹幕
-                setTimeout(() => {
-                    if (danmaku.parentNode === container) {
-                        container.removeChild(danmaku);
+                // 添加随机生成的有趣弹幕函数
+                function generateRandomDanmaku() {
+                    const randomMessages = [
+                        { type: 'welcome', text: '听说1-50之间的数字更容易被猜中' },
+                        { type: 'welcome', text: '提示：偶数比奇数更常见哦' },
+                        { type: 'welcome', text: '猜数字小技巧：先猜50，再缩小范围' },
+                        { type: 'rank', text: '有人猜了99次才猜对，真是毅力惊人！' },
+                        { type: 'rank', text: '据统计，"7"是被猜中最多的数字' },
+                        { type: 'rank', text: '最难猜的数字是37，不知道为什么' },
+                        { type: 'achievement', text: '有玩家发现了游戏彩蛋，你找到了吗？' },
+                        { type: 'achievement', text: '连续猜对5次可以解锁隐藏成就' },
+                        { type: 'achievement', text: '猜数字也能锻炼大脑，据说智商会提高2点' },
+                        { type: 'welcome', text: '今天的幸运数字是：8' },
+                        { type: 'welcome', text: '猜数字也能减压，试试看！' },
+                        { type: 'welcome', text: '据说边吃零食边猜数字，成功率会提高23%' },
+                        { type: 'rank', text: '全球已有超过10万人爱上了猜数字游戏' },
+                        { type: 'rank', text: '有玩家创造了传奇：连续7天排名第一！' },
+                        { type: 'achievement', text: '猜数字大师的秘诀：冷静分析，大胆猜测' }
+                    ];
+                    
+                    // 随机选择一条消息
+                    const randomIndex = Math.floor(Math.random() * randomMessages.length);
+                    return randomMessages[randomIndex];
+                }
+                
+                // 每隔一段时间添加一条随机弹幕
+                setInterval(() => {
+                    try {
+                        const randomDanmaku = generateRandomDanmaku();
+                        addDanmakuEvent(randomDanmaku.type, randomDanmaku.text);
+                    } catch (err) {
+                        console.error('生成随机弹幕失败:', err);
                     }
-                }, duration * 1000);
-            }
-            
-            // 右侧弹幕
-            function showRightDanmaku(message) {
-                const container = document.getElementById('right-danmaku-container');
-                if (!container) return;
+                }, 15000); // 每15秒添加一条随机弹幕
                 
-                const danmaku = document.createElement('div');
-                danmaku.className = `side-danmaku right-danmaku side-danmaku-${message.type}`;
-                danmaku.textContent = message.text;
-                
-                // 随机垂直位置
-                const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
-                danmaku.style.top = `${top}%`;
-                
-                // 设置动画持续时间（8-12秒）
-                const duration = 8 + Math.floor(Math.random() * 4);
-                danmaku.style.animationDuration = `${duration}s`;
-                
-                container.appendChild(danmaku);
-                
-                // 动画结束后移除弹幕
-                setTimeout(() => {
-                    if (danmaku.parentNode === container) {
-                        container.removeChild(danmaku);
+                // 左侧弹幕
+                function showLeftDanmaku(message) {
+                    try {
+                        console.log('显示左侧弹幕:', message);
+                        if (!message || !message.type || !message.text) {
+                            console.error('弹幕消息无效:', message);
+                            return;
+                        }
+                        
+                        const container = document.getElementById('left-danmaku-container');
+                        if (!container) {
+                            console.error('左侧弹幕容器不存在');
+                            return;
+                        }
+                        
+                        const danmaku = document.createElement('div');
+                        danmaku.className = `side-danmaku left-danmaku side-danmaku-${message.type}`;
+                        danmaku.textContent = message.text;
+                        
+                        // 随机垂直位置
+                        const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
+                        danmaku.style.top = `${top}%`;
+                        
+                        // 设置动画持续时间（8-12秒）
+                        const duration = 8 + Math.floor(Math.random() * 4);
+                        danmaku.style.animationDuration = `${duration}s`;
+                        
+                        container.appendChild(danmaku);
+                        console.log('左侧弹幕已添加到DOM');
+                        
+                        // 动画结束后移除弹幕
+                        setTimeout(() => {
+                            try {
+                                if (danmaku.parentNode === container) {
+                                    container.removeChild(danmaku);
+                                    console.log('左侧弹幕已移除');
+                                }
+                            } catch (err) {
+                                console.error('移除左侧弹幕失败:', err);
+                            }
+                        }, duration * 1000);
+                    } catch (err) {
+                        console.error('显示左侧弹幕失败:', err);
                     }
-                }, duration * 1000);
+                }
+                
+                // 右侧弹幕
+                function showRightDanmaku(message) {
+                    try {
+                        console.log('显示右侧弹幕:', message);
+                        if (!message || !message.type || !message.text) {
+                            console.error('弹幕消息无效:', message);
+                            return;
+                        }
+                        
+                        const container = document.getElementById('right-danmaku-container');
+                        if (!container) {
+                            console.error('右侧弹幕容器不存在');
+                            return;
+                        }
+                        
+                        const danmaku = document.createElement('div');
+                        danmaku.className = `side-danmaku right-danmaku side-danmaku-${message.type}`;
+                        danmaku.textContent = message.text;
+                        
+                        // 随机垂直位置
+                        const top = Math.floor(Math.random() * 80) + 10; // 10% - 90%
+                        danmaku.style.top = `${top}%`;
+                        
+                        // 设置动画持续时间（8-12秒）
+                        const duration = 8 + Math.floor(Math.random() * 4);
+                        danmaku.style.animationDuration = `${duration}s`;
+                        
+                        container.appendChild(danmaku);
+                        console.log('右侧弹幕已添加到DOM');
+                        
+                        // 动画结束后移除弹幕
+                        setTimeout(() => {
+                            try {
+                                if (danmaku.parentNode === container) {
+                                    container.removeChild(danmaku);
+                                    console.log('右侧弹幕已移除');
+                                }
+                            } catch (err) {
+                                console.error('移除右侧弹幕失败:', err);
+                            }
+                        }, duration * 1000);
+                    } catch (err) {
+                        console.error('显示右侧弹幕失败:', err);
+                    }
+                }
+                
+                // 立即显示初始弹幕
+                console.log('当前弹幕队列:', danmakuEvents);
+                if (danmakuEvents && danmakuEvents.length > 0) {
+                    const event = danmakuEvents.shift();
+                    console.log('显示初始弹幕:', event);
+                    showLeftDanmaku(event);
+                }
+                
+                // 定时检查事件队列并显示弹幕
+                const intervalId = setInterval(() => {
+                    try {
+                        if (danmakuEvents && danmakuEvents.length > 0) {
+                            // 随机选择左侧或右侧显示弹幕
+                            const side = Math.random() > 0.5 ? 'left' : 'right';
+                            const event = danmakuEvents.shift(); // 取出最早的事件
+                            console.log('显示定时弹幕:', side, event);
+                            
+                            if (side === 'left') {
+                                showLeftDanmaku(event);
+                            } else {
+                                showRightDanmaku(event);
+                            }
+                        }
+                    } catch (err) {
+                        console.error('显示弹幕失败:', err);
+                    }
+                }, 2000 + Math.floor(Math.random() * 2000)); // 每2-4秒检查一次
+                
+                console.log('弹幕系统启动完成，定时器ID:', intervalId);
+            } catch (err) {
+                console.error('启动弹幕系统失败:', err);
             }
-            
-            // 每2-4秒显示一条左侧弹幕
-            setInterval(() => {
-                showLeftDanmaku(messages[leftIndex]);
-                leftIndex = (leftIndex + 1) % messages.length;
-            }, 2000 + Math.floor(Math.random() * 2000));
-            
-            // 每2-4秒显示一条右侧弹幕
-            setInterval(() => {
-                showRightDanmaku(messages[rightIndex]);
-                rightIndex = (rightIndex + 1) % messages.length;
-            }, 2000 + Math.floor(Math.random() * 2000));
         }
 
         // 加载仪表盘数据
@@ -1176,14 +1500,23 @@
                             beginAtZero: true,
                             ticks: {
                                 precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
                             }
                         },
                         x: {
                             ticks: {
                                 maxRotation: 45,
                                 minRotation: 45
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
                             }
                         }
+                    },
+                    layout: {
+                        padding: 5
                     }
                 }
             });
@@ -1275,8 +1608,19 @@
                             beginAtZero: true,
                             ticks: {
                                 precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
                             }
                         }
+                    },
+                    layout: {
+                        padding: 5
                     }
                 }
             });
@@ -1311,9 +1655,25 @@
                         plugins: {
                             legend: {
                                 position: 'right',
-                                align: 'center'
+                                align: 'center',
+                                labels: {
+                                    boxWidth: 12,
+                                    font: {
+                                        size: 10
+                                    },
+                                    padding: 5
+                                }
                             }
-                        }
+                        },
+                        layout: {
+                            padding: {
+                                left: 10,
+                                right: 10,
+                                top: 10,
+                                bottom: 10
+                            }
+                        },
+                        radius: '70%'  // 控制饼图大小
                     }
                 });
                 return;
@@ -1364,10 +1724,19 @@
                                 font: {
                                     size: 10
                                 },
-                                padding: 10
+                                padding: 5
                             }
                         }
-                    }
+                    },
+                    layout: {
+                        padding: {
+                            left: 10,
+                            right: 10,
+                            top: 10,
+                            bottom: 10
+                        }
+                    },
+                    radius: '70%'  // 控制饼图大小
                 }
             });
         }
@@ -1454,8 +1823,19 @@
                             beginAtZero: true,
                             ticks: {
                                 precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
                             }
                         }
+                    },
+                    layout: {
+                        padding: 5
                     }
                 }
             });
